@@ -88,6 +88,8 @@
 <script>
 const PX_W=84, PX_H=44, TOTAL=100000000000;
 const ATTRIBUTES=Array(6), RARITIES=Array(5);
+const supportedPersonId = id => id === 100000000001 || (id >= 1 && id <= 100000000000);
+const WISH_BY_ID = Array(8192);
 const giftSeal = (()=>{
   const M=0xffffffff,mul=Math.imul,rot=(x,r)=>(x<<r|x>>>32-r)>>>0;
   // key material is rebuilt at runtime from scattered pieces
