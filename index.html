@@ -43,12 +43,12 @@
 <body>
 <div class="wrap">
   <h1>100bcards · 卡牌代码生成器</h1>
-  <div class="sub">复刻游戏内 <code>giftSeal.encode(id, age, wish)</code>，输入人物和年龄即可生成分享/礼物代码（XXXXX-XXXXX-XXXXX-XXXXX-XXXXX）。</div>
+  <div class="sub">复刻游戏内 <code>giftSeal.encode(id, age, wish)</code>，输入人物（名称或 id）和年龄即可生成分享/礼物代码（XXXXX-XXXXX-XXXXX-XXXXX-XXXXX）。</div>
 
   <div class="card">
-    <label>人物（输入中文名或英文名搜索，然后点选）</label>
+    <label>人物（输入中文名 / 英文名 / id 数字搜索，然后点选）</label>
     <div class="suggest">
-      <input id="search" type="text" placeholder="例如：老子 / Laozi" autocomplete="off">
+      <input id="search" type="text" placeholder="例如：老子 / Laozi / 11451419198" autocomplete="off">
       <div class="items" id="list"></div>
     </div>
     <div id="info"></div>
@@ -146,13 +146,13 @@ function renderSuggestions(q){
   const hits = [];
   for(const c of CARDS){
     if(hits.length >= 30) break;
-    if((c.name && c.name.includes(q)) || (c.name_en && norm(c.name_en).includes(ql))) hits.push(c);
+    if((c.name && c.name.includes(q)) || (c.name_en && norm(c.name_en).includes(ql)) || String(c.id).includes(q)) hits.push(c);
   }
   for(const c of hits){
     const d = document.createElement('div');
     d.className = 'item';
-    d.innerHTML = '<b>' + escapeHtml(c.name) + '</b>' + (c.name_en ? ' <small>' + escapeHtml(c.name_en) + '</small>' : '') + (c.occupation ? ' <small>· ' + escapeHtml(c.occupation) + '</small>' : '');
-    d.onclick = () => { selected = c; searchEl.value = c.name; listEl.style.display = 'none'; showInfo(); };
+    d.innerHTML = '<b>' + escapeHtml(c.name || '（无固定名）') + '</b>' + (c.name_en ? ' <small>' + escapeHtml(c.name_en) + '</small>' : '') + (c.occupation ? ' <small>· ' + escapeHtml(c.occupation) + '</small>' : '') + ' <small>· id ' + c.id + '</small>';
+    d.onclick = () => { selected = c; searchEl.value = (c.name || 'id ' + c.id); listEl.style.display = 'none'; showInfo(); };
     listEl.appendChild(d);
   }
   listEl.style.display = hits.length ? 'block' : 'none';
@@ -161,7 +161,7 @@ function escapeHtml(s){ return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;',
 function showInfo(){
   if(!selected){ infoEl.textContent = ''; return; }
   const y = s => s === null || s === undefined ? '—' : s;
-  infoEl.innerHTML = '已选：<b>' + escapeHtml(selected.name) + '</b>' + (selected.name_en ? '（' + escapeHtml(selected.name_en) + '）' : '') + ' · id ' + selected.id + ' · ' + escapeHtml(selected.occupation||'') + ' · ' + escapeHtml(selected.country||'') + ' · ' + y(selected.birth) + '~' + y(selected.death);
+  infoEl.innerHTML = '已选：<b>' + escapeHtml(selected.name || '（无固定名）') + '</b>' + (selected.name_en ? '（' + escapeHtml(selected.name_en) + '）' : '') + ' · id ' + selected.id + ' · ' + escapeHtml(selected.occupation||'') + ' · ' + escapeHtml(selected.country||'') + ' · ' + y(selected.birth) + '~' + y(selected.death);
 }
 searchEl.addEventListener('input', () => { selected = null; infoEl.textContent=''; renderSuggestions(searchEl.value.trim()); });
 searchEl.addEventListener('blur', () => setTimeout(() => listEl.style.display = 'none', 150));
@@ -177,7 +177,7 @@ document.getElementById('gen').onclick = () => {
   const code = giftSeal.encode(selected.id, ageMonths, wish);
   resultEl.innerHTML =
     '<div class="code">' + code + '</div>' +
-    '<div class="meta">人物：<b>' + escapeHtml(selected.name) + '</b>' + (selected.name_en ? '（' + escapeHtml(selected.name_en) + '）' : '') + '<br>' +
+    '<div class="meta">人物：<b>' + escapeHtml(selected.name || '（无固定名）') + '</b>' + (selected.name_en ? '（' + escapeHtml(selected.name_en) + '）' : '') + '<br>' +
     'id：<b>' + selected.id + '</b> · age：<b>' + v + (unitEl.value==='years'?' 岁':' 月') + '</b> = ' + ageMonths + ' 月 · wish：<b>' + wish + '</b></div>';
 };
 
@@ -190,7 +190,7 @@ document.getElementById('dec').onclick = () => {
   const c = byId.get(d.id);
   const ageYears = (d.age / 12).toFixed(2);
   out.innerHTML = '<div class="meta">id：<b>' + d.id + '</b> · age：<b>' + d.age + '</b> 月（约 ' + ageYears + ' 岁）· wish：<b>' + d.wish + '</b>' +
-    (c ? '<br>匹配人物：<b>' + escapeHtml(c.name) + '</b>' + (c.name_en ? '（' + escapeHtml(c.name_en) + '）' : '') + (c.occupation ? ' · ' + escapeHtml(c.occupation) : '') : '<br>（该 id 不在已爬取的固定卡中，可能是程序生成的普通人）') + '</div>';
+    (c ? '<br>匹配人物：<b>' + escapeHtml(c.name || '（无固定名）') + '</b>' + (c.name_en ? '（' + escapeHtml(c.name_en) + '）' : '') + (c.occupation ? ' · ' + escapeHtml(c.occupation) : '') : '<br>（该 id 不在已爬取的固定卡中，可能是程序生成的普通人）') + '</div>';
 };
 </script>
 </body>
