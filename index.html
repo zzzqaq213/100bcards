@@ -38,6 +38,12 @@
   .decode { margin-top: 8px; }
   .decode .code { font-size: 15px; }
   hr { border: 0; border-top: 1px solid #232a38; margin: 24px 0; }
+  .index-title { font-size: 15px; font-weight: 700; margin-bottom: 14px; }
+  .idx-letter { font-size: 17px; font-weight: 700; color: #ffd60a; margin: 20px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #232a38; }
+  .idx-items { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .idx-name { cursor: pointer; font-size: 13px; color: #cdd5e4; line-height: 1.75; }
+  .idx-name:hover { color: #6f99ff; }
+  .idx-name .zh { color: #8b93a7; font-size: 12px; margin-left: 4px; }
 </style>
 </head>
 <body>
@@ -80,6 +86,11 @@
     <input id="codeIn" type="text" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off">
     <div style="margin-top:12px"><button id="dec" style="background:#39424f">解码</button></div>
     <div class="result" id="decResult"></div>
+  </div>
+
+  <div class="card">
+    <div class="index-title">全部人物索引（按英文名 A–Z，点击选择）</div>
+    <div id="index"></div>
   </div>
 
   <div class="sub" style="margin-top:24px">数据来源：100bcards.com（共 2005 张固定卡）。code 由 id + age(月) + wish 三个值加密签名生成，同一人物不同年龄 code 不同。</div>
@@ -194,6 +205,37 @@ document.getElementById('dec').onclick = () => {
   out.innerHTML = '<div class="meta">id：<b>' + d.id + '</b> · age：<b>' + d.age + '</b> 月（约 ' + ageYears + ' 岁）· wish：<b>' + d.wish + '</b>' +
     (c ? '<br>匹配人物：<b>' + escapeHtml(c.name || '（无固定名）') + '</b>' + (c.name_en ? '（' + escapeHtml(c.name_en) + '）' : '') + (c.occupation ? ' · ' + escapeHtml(c.occupation) : '') : '<br>（该 id 不在已爬取的固定卡中，可能是程序生成的普通人）') + '</div>';
 };
+
+function buildIndex(){
+  const groups = {};
+  for(const c of CARDS){
+    const base = c.name_en ? c.name_en.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : '';
+    let L = base[0] ? base[0].toUpperCase() : '#';
+    if(!/^[A-Z]$/.test(L)) L = '#';
+    (groups[L] = groups[L] || []).push(c);
+  }
+  const letters = Object.keys(groups).sort((a,b) => (a==='#'?1 : b==='#'?-1 : (a<b?-1:1)));
+  const idxEl = document.getElementById('index');
+  for(const L of letters){
+    const h = document.createElement('div');
+    h.className = 'idx-letter';
+    h.textContent = L;
+    idxEl.appendChild(h);
+    const wrap = document.createElement('div');
+    wrap.className = 'idx-items';
+    groups[L].sort((a,b) => (a.name_en||a.name||'').localeCompare(b.name_en||b.name||''));
+    for(const c of groups[L]){
+      const a = document.createElement('span');
+      a.className = 'idx-name';
+      a.innerHTML = '<span>' + escapeHtml(c.name_en || c.name || ('（无固定名）id ' + c.id)) + '</span>' + (c.name && c.name_en && c.name !== c.name_en ? ' <span class="zh">' + escapeHtml(c.name) + '</span>' : '');
+      a.title = (c.name ? c.name + ' · ' : '') + (c.occupation || '') + ' · id ' + c.id + ' · ' + (c.country || '');
+      a.onclick = () => { selected = c; searchEl.value = (c.name || 'id ' + c.id); showInfo(); window.scrollTo({top:0,behavior:'smooth'}); };
+      wrap.appendChild(a);
+    }
+    idxEl.appendChild(wrap);
+  }
+}
+buildIndex();
 </script>
 </body>
 </html>
